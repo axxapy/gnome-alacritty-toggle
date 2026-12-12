@@ -49,13 +49,13 @@ export default class extends Extension {
 		this.settings = this.getSettings();
 
 		this.bindHotkey()
-		this.settings.connect('changed::toggle-key', () => {
+		this._toggleKeyId = this.settings.connect('changed::toggle-key', () => {
 			this.bindHotkey()
 		});
 
 		// hide alcacritty from workspace overview
 		this.hideOnOverview()
-		this.settings.connect('changed::hide-on-overview', () => {
+		this._hideOnOverviewId = this.settings.connect('changed::hide-on-overview', () => {
 			this.hideOnOverview()
 		});
 
@@ -97,6 +97,8 @@ export default class extends Extension {
 	}
 
 	disable() {
+		this.settings.disconnect(this._toggleKeyId);
+		this.settings.disconnect(this._hideOnOverviewId);
 		Main.wm.removeKeybinding('toggle-key');
 		this.cached_window_actor = null;
 		this.settings = null
