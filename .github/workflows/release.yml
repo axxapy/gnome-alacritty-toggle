@@ -1,0 +1,39 @@
+name: Release Flow
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build as a draft release
+        required: true
+        type: string
+      notes:
+        description: Draft release notes
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/axxapy/gnome-extensions-docker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - run: apt-get update && apt-get install -y --no-install-recommends zip
+      - run: make dist
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          draft: ${{ github.event_name == 'workflow_dispatch' }}
+          body: ${{ inputs.notes }}
+          files: "*.zip"
+          fail_on_unmatched_files: true
